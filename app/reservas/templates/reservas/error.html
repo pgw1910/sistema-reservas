@@ -1,0 +1,17 @@
+{% extends "reservas/base.html" %}
+
+{% block title %}Erro na Aplicação - Sistema de Reservas{% endblock %}
+
+{% block content %}
+<section class="card" style="border-color: #fecaca; background: #fff5f5;">
+    <h2 style="color: #991b1b;">{{ erro_titulo }}</h2>
+    <p style="margin-bottom: 1rem; color: #7f1d1d;">
+        {{ erro_detalhe }}
+    </p>
+    <p style="font-size: 0.88rem; color: var(--muted); margin-bottom: 1rem;">
+        Este erro foi registrado nos logs da aplicação e contabilizado nas métricas do Prometheus
+        (<code>aplicacao_erros_total</code> e resposta HTTP 500).
+    </p>
+    <a href="{% url 'reservas:index' %}" class="btn">Voltar para o Sistema de Reservas</a>
+</section>
+{% endblock %}

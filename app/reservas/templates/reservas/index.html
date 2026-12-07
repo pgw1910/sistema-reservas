@@ -1,0 +1,160 @@
+{% extends "reservas/base.html" %}
+
+{% block content %}
+<div class="grid">
+    <section class="card">
+        <h2>Nova Reserva</h2>
+        <form method="post" action="{% url 'reservas:criar_reserva' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="id_recurso">Recurso</label>
+                <select id="id_recurso" name="recurso" required>
+                    <option value="">Selecione um recurso...</option>
+                    {% for r in recursos %}
+                        <option value="{{ r.id }}">{{ r.nome }} ({{ r.get_tipo_display }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="id_responsavel">Responsável</label>
+                <input id="id_responsavel" type="text" name="responsavel" placeholder="Ex: João Silva" required>
+            </div>
+            <div class="form-group">
+                <label for="id_data">Data</label>
+                <input id="id_data" type="date" name="data" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="id_hora_inicio">Hora de início</label>
+                    <input id="id_hora_inicio" type="time" name="hora_inicio" required>
+                </div>
+                <div class="form-group">
+                    <label for="id_hora_fim">Hora de término</label>
+                    <input id="id_hora_fim" type="time" name="hora_fim" required>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="id_observacao">Observação (opcional)</label>
+                <input id="id_observacao" type="text" name="observacao" placeholder="Ex: Reunião de sprint">
+            </div>
+            <button type="submit" class="btn">Criar Reserva</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Cadastrar Recurso</h2>
+        <form method="post" action="{% url 'reservas:criar_recurso' %}">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="id_rec_nome">Nome do recurso</label>
+                <input id="id_rec_nome" type="text" name="nome" placeholder="Ex: Sala 02" required>
+            </div>
+            <div class="form-group">
+                <label for="id_rec_tipo">Tipo</label>
+                <select id="id_rec_tipo" name="tipo">
+                    {% for valor, rotulo in tipo_choices %}
+                        <option value="{{ valor }}">{{ rotulo }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="id_rec_desc">Descrição (opcional)</label>
+                <input id="id_rec_desc" type="text" name="descricao" placeholder="Ex: Capacidade para 10 pessoas">
+            </div>
+            <button type="submit" class="btn">Cadastrar Recurso</button>
+        </form>
+
+        <hr style="margin: 1.25rem 0; border: none; border-top: 1px solid var(--border);">
+        <h3 style="font-size: 0.95rem; margin-bottom: 0.5rem;">Recursos Disponíveis ({{ todos_recursos.count }})</h3>
+        <ul style="list-style: none; font-size: 0.88rem; color: var(--muted);">
+            {% for r in todos_recursos %}
+                <li style="padding: 0.2rem 0;">
+                    <strong>{{ r.nome }}</strong> — {{ r.get_tipo_display }}
+                    {% if r.descricao %} ({{ r.descricao }}){% endif %}
+                </li>
+            {% empty %}
+                <li>Nenhum recurso cadastrado.</li>
+            {% endfor %}
+        </ul>
+    </section>
+</div>
+
+<section class="card">
+    <h2>Reservas Realizadas</h2>
+
+    <form method="get" action="{% url 'reservas:index' %}" class="filters">
+        <div class="form-group">
+            <label for="filtro_recurso">Filtrar por recurso</label>
+            <select id="filtro_recurso" name="recurso">
+                <option value="">Todos</option>
+                {% for r in todos_recursos %}
+                    <option value="{{ r.id }}" {% if recurso_filtro == r.id|stringformat:"s" %}selected{% endif %}>
+                        {{ r.nome }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="filtro_status">Filtrar por status</label>
+            <select id="filtro_status" name="status">
+                <option value="">Todos</option>
+                {% for valor, rotulo in status_choices %}
+                    <option value="{{ valor }}" {% if status_filtro == valor %}selected{% endif %}>
+                        {{ rotulo }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn">Filtrar</button>
+        <a href="{% url 'reservas:index' %}" class="btn btn-outline">Limpar</a>
+    </form>
+
+    <div style="overflow-x: auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Recurso</th>
+                    <th>Responsável</th>
+                    <th>Data</th>
+                    <th>Horário</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for reserva in reservas %}
+                <tr>
+                    <td>{{ reserva.id }}</td>
+                    <td><strong>{{ reserva.recurso.nome }}</strong></td>
+                    <td>{{ reserva.responsavel }}</td>
+                    <td>{{ reserva.data|date:"d/m/Y" }}</td>
+                    <td>{{ reserva.hora_inicio|time:"H:i" }} às {{ reserva.hora_fim|time:"H:i" }}</td>
+                    <td><span class="badge badge-{{ reserva.status }}">{{ reserva.get_status_display }}</span></td>
+                    <td>
+                        {% if reserva.status == "ATIVA" %}
+                            <form method="post" action="{% url 'reservas:finalizar_reserva' reserva.id %}" class="inline-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-success btn-sm">Finalizar</button>
+                            </form>
+                            <form method="post" action="{% url 'reservas:cancelar_reserva' reserva.id %}" class="inline-form">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
+                            </form>
+                        {% else %}
+                            <span style="color: var(--muted); font-size: 0.82rem;">—</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--muted); padding: 1.5rem;">
+                        Nenhuma reserva encontrada.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

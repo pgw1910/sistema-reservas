@@ -1,0 +1,43 @@
+groups:
+  - name: sistema_reservas_alertas
+    rules:
+      - alert: AplicacaoIndisponivel
+        expr: up{job="django-app"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aplicação Django indisponível"
+          description: "O serviço django-app não está respondendo ao scrape do Prometheus há mais de 30 segundos."
+
+      - alert: TaxaDeErrosElevada
+        expr: increase(aplicacao_erros_total[2m]) > 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "Erro detectado na aplicação de reservas"
+          description: "Foram registrados {{ $value }} erro(s) na aplicação nos últimos 2 minutos."
+
+      - alert: LatenciaElevada
+        expr: |
+          (
+            sum(rate(django_http_requests_latency_seconds_by_view_method_sum[2m]))
+            /
+            clamp_min(sum(rate(django_http_requests_latency_seconds_by_view_method_count[2m])), 0.001)
+          ) > 1.0
+        for: 15s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latência média da aplicação acima de 1 segundo"
+          description: "O tempo médio de resposta das requisições ultrapassou 1s (valor atual: {{ $value | printf \"%.2f\" }}s)."
+
+      - alert: UsoDeCPUElevado
+        expr: (100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)) > 90
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso de CPU da VM acima de 90%"
+          description: "A utilização de CPU da instância {{ $labels.instance }} está em {{ $value | printf \"%.1f\" }}%."
